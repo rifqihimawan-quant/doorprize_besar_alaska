@@ -212,7 +212,7 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 .wins.s{--cw:230px;--b:46px;--f:30px;gap:10px}
 .wins.xs{--cw:200px;--b:38px;--f:26px;gap:8px}
 .card{position:relative;flex:1 1 var(--cw);max-width:calc(var(--cw)*1.5);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:12px 46px 12px 12px;border:2px solid rgba(247,147,30,.45);border-radius:16px;background:rgba(18,10,34,.72);opacity:0}
-.card.in{animation:pop .6s cubic-bezier(.2,1.5,.4,1) forwards}
+.card.in{opacity:1;animation:pop .6s cubic-bezier(.2,1.5,.4,1) both}
 .card.in .ball{animation:roll .7s cubic-bezier(.2,.9,.3,1)}
 @keyframes pop{0%{opacity:0;transform:scale(.3) translateY(50px) rotate(-8deg)}100%{opacity:1;transform:none}}
 @keyframes roll{from{transform:translateX(-90px) rotate(-420deg)}to{transform:none}}
@@ -481,10 +481,10 @@ function eject(ws){
   cur={ws:ws.slice()};mode='done';[392,523,659].forEach((f,i)=>blip(f,.1,'square',.04,i*.06));
 }
 function scramble(el,text,ms){
-  const ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*',t0=performance.now();
-  const f=now=>{const p=Math.min(1,(now-t0)/ms),k=Math.floor(p*text.length);let s=text.slice(0,k);
+  const ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*',t0=performance.now(),id=(el._sid=(el._sid||0)+1);
+  const f=now=>{if(el._sid!==id)return;const p=Math.min(1,(now-t0)/ms),k=Math.floor(p*text.length);let s=text.slice(0,k);
     for(let i=k;i<text.length;i++)s+=text[i]===' '?' ':ch[Math.floor(Math.random()*ch.length)];el.textContent=s;if(p<1)requestAnimationFrame(f)};
-  requestAnimationFrame(f);
+  requestAnimationFrame(f);setTimeout(()=>{if(el._sid===id)el.textContent=text},ms+80);
 }
 function setBall(b,e){b.textContent=ini(e.name);b.className='ball';const c=PAL[e.no%5];b.style.setProperty('--c',c[0]);b.style.setProperty('--d',c[1])}
 function card(e,i){
@@ -524,7 +524,7 @@ function redraw(i,el){
   const old=cur.ws[i],nw=pickFrom(pool,1)[0];cur.ws[i]=nw;if(S.set.remove)S.drawn[nw.id]=1;
   cur.rec.w[i]={id:nw.id,no:nw.no,name:nw.name,det:nw.det};cur.rec.r.push(old.name);save();renderAll();
   el.classList.remove('in');void el.offsetWidth;setBall(el.querySelector('.ball'),nw);el.querySelector('.dt').textContent=nw.det||'';el.classList.add('in');
-  const nm=el.querySelector('.nm');if(RM.matches)nm.textContent=nw.name;else scramble(nm,nw.name,700);
+  const nm=el.querySelector('.nm');nm._sid=(nm._sid||0)+1;if(RM.matches)nm.textContent=nw.name;else scramble(nm,nw.name,700);
   blip(660,.2,'triangle',.07);note(`${old.name} was replaced by ${nw.name}.`);
 }
 function closeOvl(){$('ovl').hidden=true;busy=false;mode='idle';syncBalls(false);renderAll();note('');$('go').focus()}

@@ -187,13 +187,14 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
       <input class="txt" id="tName" type="text" maxlength="40">
       <div class="row"><label for="tMarq">Marquee text</label></div>
       <input class="txt" id="tMarq" type="text" maxlength="24">
-      <div class="btns"><button class="btn" id="fs" type="button">Full screen</button><button class="btn" id="reset" type="button">Reset pool</button><button class="btn" id="smp" type="button">Use sample list</button></div>
+      <div class="btns"><button class="btn" id="fs" type="button">Full screen</button><button class="btn" id="reset" type="button">Reset pool</button><button class="btn" id="smp" type="button">Use built-in list</button></div>
     </div>
 
     <div class="box">
       <h2>History</h2>
       <ul class="hist" id="hist"></ul>
-      <div class="btns"><button class="btn" id="hCopy" type="button">Copy history</button><button class="btn" id="hClear" type="button">Clear history</button></div>
+      <p class="hint" id="saveInfo"></p>
+      <div class="btns"><button class="btn" id="hLast" type="button">Show last winners</button><button class="btn" id="hCopy" type="button">Copy history</button><button class="btn" id="hClear" type="button">Clear history</button></div>
     </div>
   </div>
 </main>
@@ -246,7 +247,7 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 {
 const $=id=>document.getElementById(id);
 const PAL=[['#ff3d8b','#a8114f'],['#f7931e','#a45207'],['#fcd535','#b98c05'],['#1fd0dc','#0b7480'],['#a46bff','#5528ad']];
-const KEY='retroFeverRaffle1';
+const KEY='retroFeverRaffle2';
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const DEF={n:3,remove:true,secs:5,sound:true,name:'Retro Fever',marq:'Lucky Draw'};
 let S={rows:[],header:[],nameCol:0,detCol:-1,drawn:{},history:[],sample:true,file:'',set:Object.assign({},DEF)};
@@ -255,7 +256,8 @@ let E=[],poolN=0,busy=false,cur=null,mode='idle';
 const clean=v=>v==null?'':String(v).replace(/\s+/g,' ').trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let saveOK=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=localStorage.getItem(KEY)!==null}catch(e){saveOK=false}const el=$('saveInfo');if(el){el.textContent=saveOK?'The history, the pool and the settings are saved in this browser, so they come back after a refresh.':'This browser does not allow saving, so a refresh will clear the history. Use Copy history to keep a record.';el.classList.toggle('err',!saveOK)}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.rows)&&s.rows.length){S=Object.assign(S,s);S.set=Object.assign({},DEF,s.set||{});S.drawn=S.drawn||{};S.history=S.history||[];return true}}catch(e){}return false}
 function note(m,err){for(const id of ['msg','omsg']){const el=$(id);el.textContent=m||'';el.classList.toggle('err',!!err)}}
 
@@ -264,14 +266,8 @@ function pickFrom(arr,k){const a=arr.slice();k=Math.min(k,a.length);for(let i=0;
 function rebuild(){E=[];S.rows.forEach((r,i)=>{const nm=clean(r[S.nameCol]);if(nm)E.push({id:i,no:E.length+1,name:nm,det:S.detCol>=0?clean(r[S.detCol]):''})})}
 function avail(){return S.set.remove?E.filter(e=>!S.drawn[e.id]):E}
 
-function sample(){
-  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
-  const F=['Andi','Budi','Citra','Dewi','Eka','Fajar','Gita','Hendra','Indah','Joko','Kartika','Lestari','Maya','Nanda','Oki','Putri','Rina','Sari','Teguh','Utami','Vina','Wahyu','Yudi','Zahra','Agus','Bayu','Dian','Fitri','Galih','Hana','Ilham','Jihan','Kevin','Laras','Mega','Nadia','Rizky','Siti','Tari','Yoga'];
-  const L=['Pratama','Saputra','Wijaya','Hidayat','Kurniawan','Santoso','Permata','Nugroho','Halim','Setiawan','Wibowo','Gunawan','Rahayu','Susanto','Purnomo','Siregar','Nasution','Tanjung','Lubis','Hakim'];
-  const seen=new Set(),rows=[];
-  while(rows.length<248){const n=F[Math.floor(r()*F.length)]+' '+L[Math.floor(r()*L.length)];if(seen.has(n))continue;seen.add(n);rows.push([n,'Meja '+(1+rows.length%31)])}
-  Object.assign(S,{rows,header:['Nama','No. Meja'],nameCol:0,detCol:1,drawn:{},sample:true,file:''});
-}
+const BUILTIN=["ADINDA GALUH PUTRI T M", "AIYIS SIFA SAFIRA", "AJENG ARFIAN NANDITA", "AJENG TISA PRAMESTI", "ALDONA ANNISA ROHMA", "ALIFIAH AZ ZAHRA", "ALVITO RIZKI ANANDA", "ALYA SHAFIRA AGUSTIA", "ALYSHIA BUNGA PUTRI KINANTI", "AMELIA ROSAVIA BERLINA", "ANASTANIA RIZQ SALSA", "ANDRIAS HARIYANTO TJOENG", "ANDROW YUNANTO PRAKASA", "ANGELICA CHRISTINE PUTRI TAMPUBOLON", "ANGELINA FEBRIA SIMON", "ANGELINE SOEGIANTO", "ANINDYA SHAFA AYU CHANDRANINGTYAS", "ANITA KRISTIANA", "ARINA ADALATAL HUKMI", "ARNA LIRTANA", "AUDI ANANDA NOFITRI", "AYU MARTHA DAMAYANTI", "AZARA AYU NAWA HAPSARI", "BELLA FEBRIYANA ANANDA", "BINTANG NABILA AMALLIA", "BRIGITTA AURELIA AGATHA", "BRYAN DARMAWAN", "CALVIN ANTONIO", "CATUR MAHANANI SULISTYAWATI", "CATYA TANOEWIDJAJA", "CHADJOEN KOESUMA", "CHELSEA LEA", "CHERYL MARVELLA BUDIONO", "CINDY PUTRI HAPSARI", "DEKI SUSANTO SRIMARYONO", "DELI JUKNY", "DELLA AULIA RISKHA ARIFINDA", "DELLA PUSPITA", "DELLA SOFI FERNANDA", "DEVIKA PUTRI PRATIWI HUTAPEA", "DIDIK ASMARA", "DINDA MEDITA CLAUDYA TITANIA WIRYAWAN", "DIVA ANANDA PRAMESWARI ARVI PUTRI", "EDY", "EIWANDA MAGDALENA PASARIBU", "ELDORA REVA SANCHIA", "ELOK WULANSARI", "ELYSABET MEYLINDA", "ENNYA TIRSA RIANA", "ERLINA SEKARSARI", "ESTHER APRILIN SANTI", "EVA KURNIANA SARI", "EVANIA EMANUELA", "FADIA SHIFA ARIANTO", "FANDY", "FARRA FINISHIA", "FAUSIA FEBRIANA", "FEBIANA FAUZY", "FEBRI FERDIANSYAH", "FISTA ELLA DELLITA", "FONY IRAWATI", "FRANSISCA NATALIA", "FRANSISKUS HARTOKO WIDISUSETIYO", "FREDI ROISDIANTO", "FRISKA PUTRI TRESTIANI", "GABRIEL VIONI DEWI", "GRACIELA EVANIA", "HADUN", "HANSEL KUWANTO", "HASAN", "HENDRA KJE", "HENDRA APK", "HENNY TAMARA PATTIPEILUHU", "HUGO MAXIMILLIAN YAP", "IBNU PRIYONO HADI", "ILLIYIN RAMADHANI", "ILMI NUR INDAH", "IMELDA PUSPITA AGATA", "INDRA", "INDRA EDWARD PARLUHUTAN PANDJAITAN", "INDRAWATI", "INTAN FAUZIAH", "IVAN SETYAWAN GEA", "IVANA BELLA SUCIPTO", "JERICO WILINIUM", "JESSICA ALEXANDRA", "JESSICA AVELINA WIYONO", "JESSICA YUWO", "JONATHAN MICHAEL SANJAYA", "JOSEPHINE PUTRI CHRISTIANTI", "JOVITA PRIYANKA AZZAHRAH", "JUNIUS FRANCISKUS TJAHJONO", "KARINA ALIYYAH PRAMADANI", "KARINA CAHAYASMARANI SIRAIT", "KHAFIA JUNIAR AL KADHAFIE", "LAURENTIA SAMANTHA", "LEONARD SANTOSA", "LESTARI WAHYUHANDAYANI", "LEXI REA", "LIDIA OKTAVIA PRASETIO", "LINA RATNA DEWI", "LINNY SAMPURNA", "LIVIA DIANTORO", "LOIS ELEASAR NAYOAN", "LUSIANA", "MAHARANI ISTONO PUTRI", "MARCELINA YANG", "MARCELL VALENTINO", "MARCELLINA STEFANY NOVIRA SISWANDI", "MARITZA TIARA DEWI", "MEGI IMELDA", "MELINDA NATALIE INDRA", "MELIZA MAYA WULANDARI RORONG", "MENY LINDAWATI", "MERGIANE MARGARETHA SUGIANTO", "MICHELLA MARIA WINOKAN", "MIMI", "MITA SANTANA INDAH WATI", "MUHAMMAD RAFLI SUHARTONO", "NADYA ADISTYA SUSANTO", "NADYA REZA REVIKA A", "NANDA AYU LARASATI", "NATALIA RAHMADANI KARINI", "NATASHA AURELLIA DARMAWAN", "NATASYA REGINA SUGIHARTO", "NAUFAL NARENDRA RANGGAJAYA", "NORI KARTIKA TUNGGAL STELA D", "NOVITA ANADIA", "NOVITA SARMIJI", "NYDHEA NATHANIELLA PUTRI NUGROHO", "OEY RILIA LILY", "OLIVIA CINDY PRAMITA", "OLIVIA EKA PRASETIAWATI", "OSWALDO LIEXZEL", "PATTIRA ELDAYANARA TORESSYA ROOSMAYZA SINAGA", "PRIMA DEWI KUMALASARI", "PUTRA HIMAWAN", "PUTRI TIARA DEWI", "RACHELIA PUTRI MAHARANI", "RAHEL HADI", "RAHMA AULIA SALSABILA", "RAKHMI AYU HANDAYANI ROSADY", "RANI WULANDARI", "RAUDATUL ANASTASYA", "RETNO DIAH PRATIWI", "RIFDA AWALIYAHNISA", "RIFQI WIDY HIMAWAN", "RINDA ASTRI WEDAYANTI", "RIO JEFRI SYAHRIZAL", "RISKHA FIDHIYA AULIA", "RIZKY ARYA PERDANA", "RONY HARTONO LOENADI", "ROSITA RETNOWATI", "ROSSA ANGELICA", "RUDY TJAHYONO", "RUSLAN", "SCHOLASTICA TAURINA", "SEGARA TANANDJAJA", "SELVYA FERNANDA HERTANTO", "SHEILA BUNGA DWI AYUNI", "SHINTA YUNIWATI HANNANTO", "SHIRLEY IRAWATY", "SIONNA FERRILIANA", "SOERJANIWATI", "SONNY SUGIARTO", "STEPHANIE SETIJO", "SUGENG PRAYITNO", "SUGIANTO NJOTODIHARDJO", "SUMIRAH", "SURYANTO", "SUSAN TURINO", "SYENNY", "TANTRI RATNA DEWI", "TEDDIE KURNIAWAN", "TENISTYA DERIL AISYAH", "THRESIA MARGARETH HARSANTO", "UMMATUS SHOLICHA", "VANESHA DWI PERMATA CINDRA WIJAYA", "VANESSA ANGGELINA MAZZARELLO", "VINCENT CHRISTHOPER LOMANTO", "WEHERNIUS IRFON", "WIDIYANTI", "WIDIYASTUTI", "YENI DWI SULISTYANINGSIH", "YENLISIA YUDIANTO", "YOPI ERLANGGA FITRADANI", "YOSEF DEWA FORTUNA", "YULIANA MEGAWATI", "YUNITA EKA MAULIDYA", "YUSTINUS EDMONDA IGNACIA"];
+function sample(){Object.assign(S,{rows:BUILTIN.map(n=>[n]),header:['Nama'],nameCol:0,detCol:-1,drawn:{},sample:true,file:'LIST_NAMA_KOMPLIT.csv'})}
 
 function parseCSV(t){
   t=t.replace(/^﻿/,'');
@@ -503,9 +499,12 @@ function reveal(ws,pn){
   const rec={t:Date.now(),w:ws.map(e=>({id:e.id,no:e.no,name:e.name,det:e.det})),r:[]};
   S.history.unshift(rec);if(S.history.length>200)S.history.length=200;
   cur={rec,ws:ws.slice()};save();renderAll();
+  present(ws,`Drawn at ${hhmm(rec.t)} from a pool of ${pn} names.`);
+}
+function present(ws,sub){
   const n=ws.length,grid=$('wins');
   $('wt').textContent=n>1?n+' winners':'The winner';
-  $('wsub').textContent=`Drawn at ${hhmm(rec.t)} from a pool of ${pn} names.`;
+  $('wsub').textContent=sub;
   grid.className='wins '+(n===1?'xl':n<=4?'l':n<=12?'m':n<=40?'s':'xs');grid.innerHTML='';
   $('ovl').hidden=false;grid.scrollTop=0;note('');
   const st=RM.matches?0:Math.max(60,Math.min(650,2600/n));
@@ -551,11 +550,11 @@ function renderList(){
 }
 function renderAll(){
   poolN=avail().length;const dn=E.filter(e=>S.drawn[e.id]).length;
-  $('fileInfo').textContent=S.sample?`This is a sample list of ${E.length} names. Load your own file to replace it.`:`${S.file} has ${E.length} names.`;
+  $('fileInfo').textContent=S.sample?`The built-in list (LIST_NAMA_KOMPLIT.csv) has ${E.length} names. Load another file to replace it.`:`${S.file} has ${E.length} names.`;
   const opt=S.header.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
   $('nameCol').innerHTML=opt;$('nameCol').value=S.nameCol;
   $('detCol').innerHTML='<option value="-1">None</option>'+opt;$('detCol').value=S.detCol;
-  $('cnt').textContent=S.set.remove?`${poolN} of ${E.length} names are in the pool.`+(dn?` ${dn} have already been drawn.`:''):`All ${E.length} names stay in the pool after each draw.`;
+  $('cnt').textContent=S.set.remove?`${poolN} of ${E.length} names are in the pool.`+(dn?` ${dn} ${dn===1?'has':'have'} already been drawn.`:''):`All ${E.length} names stay in the pool after each draw.`;
   $('n').max=Math.max(1,poolN);
   $('nHint').textContent=poolN&&S.set.n>poolN?`Only ${poolN} names are left, so the draw will pick ${poolN}.`:'';
   $('go').disabled=busy||!poolN;
@@ -592,11 +591,15 @@ document.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
 document.addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer&&e.dataTransfer.files.length)loadFile(e.dataTransfer.files[0])});
 $('reset').addEventListener('click',e=>armed(e.currentTarget,()=>{S.drawn={};save();syncBalls(false);renderAll();note('The pool has been reset, and everyone is back in.')}));
-$('smp').addEventListener('click',e=>armed(e.currentTarget,()=>{sample();rebuild();save();syncBalls(true);renderAll();note('The sample list is loaded.')}));
+$('smp').addEventListener('click',e=>armed(e.currentTarget,()=>{sample();rebuild();save();syncBalls(true);renderAll();note('The built-in list is loaded, and the pool now holds all '+E.length+' names.')}));
 $('hClear').addEventListener('click',e=>armed(e.currentTarget,()=>{S.history=[];save();renderAll()}));
 $('hCopy').addEventListener('click',e=>copy(S.history.map(h=>`Draw at ${hhmm(h.t)}\n${listText(h.w)}${h.r.length?'\nReplaced: '+h.r.join(', '):''}`).join('\n\n')||'No draws yet.',e.currentTarget));
 $('oCopy').addEventListener('click',e=>{if(cur)copy(listText(cur.ws),e.currentTarget)});
 $('oClose').addEventListener('click',closeOvl);
+$('hLast').addEventListener('click',()=>{const rec=S.history[0];if(!rec||busy){note(rec?'Wait until the current draw finishes.':'There are no draws yet.',!!rec);return}
+  busy=true;mode='done';$('go').disabled=true;cur={rec,ws:rec.w.map(w=>({id:w.id,no:w.no,name:w.name,det:w.det||''}))};
+  window.scrollTo({top:0,behavior:'auto'});present(cur.ws,`Drawn at ${hhmm(rec.t)}. This is a repeat of the last result.`)});
+window.addEventListener('pagehide',save);
 $('oAgain').addEventListener('click',()=>{closeOvl();startDraw()});
 $('fs').addEventListener('click',()=>{const d=document;const fail=()=>note('Full screen is not available in this view. Open the page in its own browser tab and try again.',true);
   try{if(d.fullscreenElement)d.exitFullscreen();else{const p=d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen();if(p&&p.catch)p.catch(fail);else if(!p)fail()}}catch(e){fail()}});
@@ -607,10 +610,13 @@ document.addEventListener('keydown',e=>{
 });
 
 if(!load())sample();
+/* keep a saved built-in list in step with the list in the code (row positions stay the same) */
+if(S.sample&&S.rows.length===BUILTIN.length){S.rows=BUILTIN.map(n=>[n]);
+  for(const h of S.history)for(const w of h.w)if(w.name==='HENDRA'&&BUILTIN[w.id])w.name=BUILTIN[w.id];save()}
 rebuild();
 $('n').value=S.set.n;$('rm').checked=S.set.remove;$('secs').value=S.set.secs;$('secsV').textContent=S.set.secs+' s';
 $('snd').checked=S.set.sound;$('tName').value=S.set.name;$('tMarq').value=S.set.marq;
-fit();geo();syncBalls(true);renderAll();requestAnimationFrame(frame);
+fit();geo();syncBalls(true);renderAll();save();requestAnimationFrame(frame);
 }
 </script>
 </body>
